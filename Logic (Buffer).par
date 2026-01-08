@@ -1,0 +1,9 @@
+;Do delay for 1ms (200 µsec Period x 5)
+jump["MyLabel"] = function["Counter" valInterval(1) valRepeat(-1) valTrigger(1) pos(0,0) pos(4,4)]
+
+var["BufferVal"] = var["BufferVal"] + c[(1)]
+var["BufferWait"] = c[(0)]
+var["BufferReset"]= c[(0)]
+buffer["MyBuffer" wait("BufferWait") reset("BufferReset") size(10000h)] = var["BufferVal"]
+
+{"MyLabel"}

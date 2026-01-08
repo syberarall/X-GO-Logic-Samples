@@ -1,0 +1,15 @@
+;var["DigIn1"] = in[ station(0.1.0) data(0) mask(FFFFh)]     ;Digital Input
+;var["DigIn2"] = in[ station(0.2.0) data(0) mask(FFFFh)]     ;Digital Input
+
+variable["Once"]       = con[(0)]
+variable["Trigger"]    = con[(1)]
+variable["ResultHigh"] = con[(4)]
+variable["ResultLow"]  = con[(5)]
+variable["ResultEnd"]  = con[(8)]
+
+;{"End"}
+var["DigOut1"] = function["Timer" valDelay(100) valSignal(100) ref("Once") ref("ResultLow") ref("ResultHigh") ref("ResultEnd") ref("Trigger")]
+;jmp["End"]
+
+
+;out[station(0.1.0) data(0) mask(FFFFh)] = var["DigOut1"]

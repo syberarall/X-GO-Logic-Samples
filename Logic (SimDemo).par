@@ -1,0 +1,206 @@
+;--- Global Elements ---
+var["Valve_Blowout_Up"]
+var["Valve_Blowout_Down"]
+var["Valve_Motion_Up"]
+var["Valve_Motion_Down"]
+var["Brake_Release"]
+var["Prop_Motion_Up"]
+var["Valve_Roll_Right"]
+var["Valve_Roll_Left"]
+var["Valve_Turn_Right"]
+var["Valve_Turn_Left"]
+var["Valve_Nick_Down"]
+var["Prop_Nick_Down"]
+var["Flash_Light"]
+
+var["Sensor_Brake"]       = in[station(1) data(0)  mask(8h)]
+var["Sensor_Sensor_Up"]   = in[station(1) data(0)  mask(20h)]
+var["Sensor_Sensor_Down"] = in[station(1) data(0)  mask(80h)]
+
+var["mcDSA_ActSpeed"] = in[station(13) data(0)  mask(-1)]
+var["mcDSA_ActPos"]   = in[station(13) data(4)  mask(-1)]
+var["mcDSA_Status"]   = in[station(13) data(8)  mask(-1)]
+var["mcDSA_HomeStat"] = in[station(13) data(12) mask(-1)]
+
+var["mcDSA_SetSpeed"]
+var["mcDSA_SetPos"]  
+var["mcDSA_Release"]
+var["mcDSA_Homing"]
+
+var["mcDSA_InitPos"]   = const[(7B00h)]
+var["mcDSA_PreOpPos"]  = const[(7B00h)] + const[(200h)]
+var["mcDSA_PdoMapPos"] = const[(7B00h)] + const[(300h)]
+var["mcDSA_SafeOpPos"] = const[(7B00h)] + const[(400h)]
+var["mcDSA_OpPos"]     = const[(7B00h)] + const[(600h)]
+
+;--- State elements ---
+var["Done"]
+var["Reset"] = var["Done"]
+var["State"]
+
+;*****************************************************************************
+;--- State machine ---
+var["State"]
+
+{"StateMachine"}
+jump["Init"]        = var["State"] # const[(0)]
+jump["Homing"]      = var["State"] # const[(1)]
+jump["Pos_INIT"]    = var["State"] # const[(2)]
+jump["Pos_PREOP"]   = var["State"] # const[(3)]
+jump["Pos_SAFEOP"]  = var["State"] # const[(4)]
+jump["Pos_OP"]      = var["State"] # const[(5)]
+jump["CycleFinish"] = var["State"] # const[(6)]
+jump["End"]
+
+;*****************************************************************************
+{"Init"}
+var["DelayReset"]      = const[(1)]
+var["Brake_Release"]   = const[(1)]
+var["Prop_Motion_Up"]  = const[(7FFFh)]
+var["Prop_Nick_Down"]  = const[(7FFFh)]
+
+var["Valve_Motion_Up"]   = const[(0)]
+var["Valve_Motion_Down"] = const[(0)]
+var["Valve_Turn_Right"]  = const[(1)]
+var["Valve_Turn_Left"]   = const[(0)]
+var["Valve_Roll_Right"]  = const[(0)]
+var["Valve_Roll_Left"]   = const[(0)]
+var["Valve_Nick_Down"]   = const[(0)]
+var["Flash_Light"]       = const[(1)]
+
+var["mcDSA_SetSpeed"] = const[(0)]
+var["mcDSA_SetPos"]   = const[(0)]
+var["mcDSA_Release"]  = const[(0)]
+var["mcDSA_Homing"]   = const[(0)]
+var["State"] = const[(1)]
+jmp["End"]
+
+;--- Homing ---
+{"Homing"}
+var["mcDSA_SetSpeed"] = const[(100)]
+var["mcDSA_SetPos"]   = const[(0)]
+var["mcDSA_Release"]  = const[(1)]
+var["mcDSA_Homing"]   = const[(1)]
+jmp["Delay"] = var["mcDSA_HomeStat"] # const[(50h)]
+jmp["End"]
+
+;--- Pos_INIT ---
+{"Pos_INIT"}
+
+var["DelayReset"] = const[(1)]
+
+var["Valve_Motion_Up"]   = const[(0)]
+var["Valve_Motion_Down"] = const[(0)]
+var["Valve_Turn_Right"]  = const[(1)]
+var["Valve_Turn_Left"]   = const[(0)]
+var["Valve_Roll_Right"]  = const[(0)]
+var["Valve_Roll_Left"]   = const[(0)]
+var["Valve_Nick_Down"]   = const[(0)]
+
+var["mcDSA_SetSpeed"] = const[(1000)]
+var["mcDSA_SetPos"]   = var["mcDSA_InitPos"]
+var["mcDSA_Release"]  = const[(1)]
+var["mcDSA_Homing"]   = const[(0)]
+
+jmp["Delay"] = function["Threshold" ref("mcDSA_ActPos") ref("mcDSA_SetPos") valDeviation(10) valResultUp(0) valResultDown(0) valResultHold(1)]
+jmp["End"]
+
+;--- Pos_PREOP ---
+{"Pos_PREOP"}
+
+var["Valve_Motion_Up"]   = const[(1)]
+var["Valve_Motion_Down"] = const[(0)]
+var["Valve_Turn_Right"]  = const[(0)]
+var["Valve_Turn_Left"]   = const[(1)]
+var["Valve_Roll_Right"]  = const[(0)]
+var["Valve_Roll_Left"]   = const[(0)]
+var["Valve_Nick_Down"]   = const[(0)]
+
+var["mcDSA_SetSpeed"] = const[(1000)]
+var["mcDSA_SetPos"]   = var["mcDSA_PreOpPos"]
+var["mcDSA_Release"]  = const[(1)]
+var["mcDSA_Homing"]   = const[(0)]
+jmp["Delay"] = function["Threshold" ref("mcDSA_ActPos") ref("mcDSA_SetPos") valDeviation(10) valResultUp(0) valResultDown(0) valResultHold(1)]
+jmp["End"]
+
+;--- Pos_SAFEOP ---
+{"Pos_SAFEOP"}
+
+var["Valve_Motion_Up"]   = const[(1)]
+var["Valve_Motion_Down"] = const[(0)]
+var["Valve_Turn_Right"]  = const[(0)]
+var["Valve_Turn_Left"]   = const[(1)]
+var["Valve_Roll_Right"]  = const[(0)]
+var["Valve_Roll_Left"]   = const[(0)]
+var["Valve_Nick_Down"]   = const[(0)]
+
+var["mcDSA_SetSpeed"] = const[(1000)]
+var["mcDSA_SetPos"]   = var["mcDSA_SafeOpPos"]
+var["mcDSA_Release"]  = const[(1)]
+var["mcDSA_Homing"]   = const[(0)]
+jmp["Delay"] = function["Threshold" ref("mcDSA_ActPos") ref("mcDSA_SetPos") valDeviation(10) valResultUp(0) valResultDown(0) valResultHold(1)]
+jmp["End"]
+
+;--- Pos_OP ---
+{"Pos_OP"}
+
+var["Valve_Motion_Up"]   = const[(1)]
+var["Valve_Motion_Down"] = const[(0)]
+var["Valve_Turn_Right"]  = const[(0)]
+var["Valve_Turn_Left"]   = const[(1)]
+var["Valve_Roll_Right"]  = const[(0)]
+var["Valve_Roll_Left"]   = const[(0)]
+var["Valve_Nick_Down"]   = const[(0)]
+
+var["mcDSA_SetSpeed"] = const[(1000)]
+var["mcDSA_SetPos"]   = var["mcDSA_OpPos"]
+var["mcDSA_Release"]  = const[(1)]
+var["mcDSA_Homing"]   = const[(0)]
+jmp["Delay"] = function["Threshold" ref("mcDSA_ActPos") ref("mcDSA_SetPos") valDeviation(10) valResultUp(0) valResultDown(0) valResultHold(1)]
+jmp["End"]
+
+;--- CycleFinish ---
+{"CycleFinish"}
+;var["Done"] = function["Delay" ref("DelayReset") valDelay(5000)]
+;var["State"] = var["Done"] ? const[(2)]
+
+var["State"] = const[(2)]
+jmp["End"]
+
+;*****************************************************************************
+;--- Delay (msec) ---
+{"Delay"}
+
+var["Done"]  = function["Delay" ref("Reset") valDelay(1000)]
+var["State"] = var["State"] + var["Done"]
+jmp["End"]
+
+;--- Set output values ---
+{"End"}
+
+;--- Output Station2 ---
+out[station(2) data(0) mask(8h)]  = var["Brake_Release"]     ? const[(8h)]
+out[station(2) data(0) mask(10h)] = var["Valve_Motion_Down"] ? const[(10h)]
+out[station(2) data(0) mask(20h)] = var["Valve_Motion_Up"]   ? const[(20h)]
+
+;--- Output Station5 ---
+out[station(5) data(2) mask(FFFFh)] = var["Prop_Motion_Up"]
+
+;--- Output Station5 ---
+out[station(7) data(0) mask(2h)] = var["Flash_Light"] ? const[(FFh)]
+
+;--- Output Station10 ---
+out[station(10) data(0) mask(1h)] = var["Valve_Roll_Right"]  ? const[(FFh)]
+out[station(10) data(0) mask(2h)] = var["Valve_Roll_Left"]   ? const[(FFh)]
+out[station(10) data(0) mask(10h)] = var["Valve_Turn_Right"] ? const[(FFh)]
+out[station(10) data(0) mask(20h)] = var["Valve_Turn_Left"]  ? const[(FFh)]
+out[station(10) data(0) mask(40h)] = var["Valve_Nick_Down"]  ? const[(FFh)]
+
+;--- Output Station12 ---
+out[station(12) data(2) mask(FFFFh)] = var["Prop_Nick_Down"]
+
+;--- Output Station13 ---
+out[station(13) data(0)  mask(-1)] = var["mcDSA_SetSpeed"]
+out[station(13) data(4)  mask(-1)] = var["mcDSA_SetPos"]  
+out[station(13) data(8)  mask(-1)] = var["mcDSA_Release"]
+out[station(13) data(12) mask(-1)] = var["mcDSA_Homing"]

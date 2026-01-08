@@ -1,0 +1,4 @@
+var["Counter_X(1)"] = function["Counter" valInterval(1000) valRepeat(-1) valTrigger(1) pos(0,0) pos(50,50)]
+var["Counter_Y(1)"] = function["Counter" valInterval(1000) valRepeat(-1) valTrigger(1) pos(0,0) pos(200,200)]
+var["Counter_X(2)"] = const[(0)]
+var["Counter_Y(2)"] = function["Counter" valInterval(1000) valRepeat(-1) valTrigger(1) pos(0,0) pos(100,100)]

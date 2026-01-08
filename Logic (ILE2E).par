@@ -1,0 +1,75 @@
+;--- Input Elements ---
+var["StatusWord"] = in[station(0) data(0) mask(-1)]
+var["ActModesOP"] = in[station(0) data(2) mask(-1)]
+var["ActPos"]     = in[station(0) data(4) mask(-1)]
+var["DigIn"]      = in[station(0) data(8) mask(-1)]
+
+;--- State elements ---
+var["Done"]
+var["Reset"] = var["Done"]
+var["State"]
+
+;--- State machine ---
+jump["Init"]         = var["State"] # const[(0)]
+jump["Homing"]       = var["State"] # const[(1)]
+jump["EnabeVoltage"] = var["State"] # const[(2)]
+jump["SwitchON"]     = var["State"] # const[(3)]
+jump["EnableOP"]     = var["State"] # const[(4)]
+jump["Run"]          = var["State"] # const[(5)]
+jump["End"]
+
+{"Init"}
+
+var["SubmodSelect"] = const[(1)]
+var["TargetPos"]    = var["ActPos"]
+var["ModesOfOP"]    = const[(8)]
+var["ControlWord"]  = const[(80h)]
+var["Increments"]   = const[(10)]
+
+var["Done"]  = function["Delay" ref("Reset") valDelay(100)]
+var["State"] = var["State"] + var["Done"]
+jmp["End"]
+
+{"Homing"}
+
+var["Done"]  = function["Delay" ref("Reset") valDelay(100)]
+var["State"] = var["State"] + var["Done"]
+jmp["End"]
+
+{"EnabeVoltage"}
+
+var["ControlWord"]  = const[(6h)]
+
+var["Done"]  = function["Delay" ref("Reset") valDelay(100)]
+var["State"] = var["State"] + var["Done"]
+jmp["End"]
+
+{"SwitchON"}
+
+var["ControlWord"]  = const[(7h)]
+
+var["Done"]  = function["Delay" ref("Reset") valDelay(100)]
+var["State"] = var["State"] + var["Done"]
+jmp["End"]
+
+{"EnableOP"}
+
+var["ControlWord"]  = const[(Fh)]
+
+var["Done"]  = function["Delay" ref("Reset") valDelay(100)]
+var["State"] = var["State"] + var["Done"]
+jmp["End"]
+
+{"Run"}
+
+var["TargetPos"] = var["TargetPos"] + var["Increments"]
+jmp["End"]
+
+;--- Set output values ---
+{"End"}
+
+out[station(0) data(0)  mask(-1)] = var["ControlWord"]
+out[station(0) data(2)  mask(-1)] = var["ModesOfOP"]
+out[station(0) data(4)  mask(-1)] = var["TargetPos"]
+out[station(0) data(8)  mask(-1)] = var["DigOut"]
+out[station(0) data(10) mask(-1)] = var["StopFault"]

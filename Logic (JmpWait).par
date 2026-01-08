@@ -1,0 +1,19 @@
+
+var["Status"] = in[station(0) data(0) mask(FFFFh)]
+var["Control"]
+var["OpMode"]
+var["Reset"]
+
+{"End"}
+
+
+;--- Jmp (wait at line) ---
+;jmp["---"] = function["EcatDriveEnable" ref("Reset") ref("Control") ref("Status")]  # const[(0)]
+;jmp["---"] = function["EcatDriveHoming" ref("Reset") ref("Control") ref("Status")]  # const[(0)]
+;jmp["---"] = function["EcatDriveDisable" ref("Reset") ref("Control") ref("Status")] # const[(0)]
+
+
+jmp["End"] = const[(1)]
+
+
+;--- Set output values ---

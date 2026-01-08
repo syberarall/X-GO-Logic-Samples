@@ -1,0 +1,88 @@
+;--- TX PDO ---
+var["Status"]    = in[station(0) data(0)  mask(FFFFh)]
+var["ActMode"]   = in[station(0) data(2)  mask(FFFFh)]
+var["ActPos"]    = in[station(0) data(4)  mask(-1)]
+var["ActIO"]     = in[station(0) data(8)  mask(FFFFh)]
+var["StopFault"] = in[station(0) data(10) mask(FFFFh)]
+
+;--- RX PDO ---
+var["Control"]
+var["OpMode"]
+var["TargetPos"]
+var["SetIO"]
+
+;--- Global elements ---
+var["Done"]
+var["Reset"]
+var["State"]
+var["MotionControl"]
+var["SwitchManual"]
+var["ShutDown"]
+
+;--- State machine ---
+{"StateMachine"}
+jump["Init"]            = var["State"] # const[(0)]
+jump["DriveEnable"]     = var["State"] # const[(1)]
+jump["DriveHoming"]     = var["State"] # const[(2)]
+jump["DriveManualMode"] = var["State"] # const[(3)]
+jump["DriveDisable"]    = var["State"] # const[(4)]
+jump["End"]
+
+;--- Init ---
+{"Init"}
+var["Done"]
+var["State"]  = const[(1)]
+var["Reset"]  = const[(1)]
+var["OpMode"] = const[(8)]
+var["BufferWait"]  = const[(1)]
+var["BufferReset"] = const[(0)]
+jmp["End"]
+
+;--- Enable ---
+{"DriveEnable"}
+var["TargetPos"] = var["ActPos"]
+var["Done"]  = function["DriveEnable" ref("Reset") ref("Control") ref("Status")]
+var["Reset"] = var["Done"]
+var["State"] = var["State"] + var["Done"]
+jmp["End"]
+
+;--- Homing ---
+{"DriveHoming"}
+var["OpMode"] = const[(6)]
+var["Done"]   = function["DriveHoming" ref("Reset") ref("Control") ref("Status")]
+var["Reset"]  = var["Done"]
+var["State"]  = var["State"] + var["Done"]
+jmp["End"]
+
+;--- Drive Manual Mode ---
+{"DriveManualMode"}
+var["OpMode"] = const[(8)]
+jmp["XPositive"] = var["MotionControl"] # const[(1)]
+jmp["XNegative"] = var["MotionControl"] # const[(2)]
+jmp["End"]
+ 
+{"XPositive"}
+var["Done"]  = function["DriveManualMode" ref("Reset") ref("Control") ref("Status") ref("ActPos") ref("TargetPos") val(500)]
+var["Reset"] = var["Done"]
+jmp["End"]
+
+{"XNegative"} 
+var["Done"]  = function["DriveManualMode" ref("Reset") ref("Control") ref("Status") ref("ActPos") ref("TargetPos") val(-500)]
+var["Reset"] = var["Done"]
+jmp["End"]
+
+;--- Disable ---
+{"DriveDisable"}
+var["OpMode"] = const[(8)]
+var["Done"]   = function["DriveDisable" ref("Reset") ref("Control") ref("Status")]
+var["Reset"]  = var["Done"]
+var["State"]  = var["State"] + var["Done"]
+jmp["End"]
+
+;--- Set output values ---
+{"End"}
+
+out[station(0) data(0)  mask(FFFFh)] = variable["Control"]
+out[station(0) data(2)  mask(FFFFh)] = variable["OpMode"]
+out[station(0) data(4)  mask(-1)]    = variable["TargetPos"]
+out[station(0) data(8)  mask(FFFFh)] = variable["SetIO"]

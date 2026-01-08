@@ -1,0 +1,65 @@
+;--- Motor Input Elements ---
+var["CurrVel"]  = in[station(0) data(0) mask(-1)]
+var["ActPos"]   = in[station(0) data(4) mask(-1)]
+var["Status"]   = in[station(0) data(8) mask(-1)]
+var["HomeStat"] = in[station(0) data(12) mask(-1)]
+
+;--- Motor Output Elements ---
+var["Speed"]
+var["AbsPos"]
+var["Enable"]
+var["HomeCtrl"]
+
+;--- State elements ---
+var["Done"]
+var["State"]
+
+;--- State machine ---
+jump["Init"]    = var["State"] # const[(0)]
+jump["Homing"]  = var["State"] # const[(1)]
+jump["Pos1"]    = var["State"] # const[(2)]
+jump["Pos2"]    = var["State"] # const[(3)]
+jump["End"]
+
+{"Init"}
+
+var["Speed"]    = const[(200h)]
+var["State"]    = const[(1)]
+jmp["End"]
+
+;--- Homing ---
+{"Homing"}
+
+var["Enable"]   = const[(1)]
+var["HomeCtrl"] = const[(1)]
+var["Done"]     = var["HomeStat"] # const[(50h)]
+var["State"]    = var["State"] + var["Done"]
+jmp["End"]
+
+;--- Position 1 ---
+{"Pos1"}
+
+var["Enable"]   = const[(1)]
+var["HomeCtrl"] = const[(0)]
+var["AbsPos"]  = const[(5000)]
+var["Done"]    = var["ActPos"] > const[(4990)]
+var["State"]   = var["State"] + var["Done"]
+jmp["End"]
+
+;--- Position 2 ---
+{"Pos2"}
+
+var["Enable"]   = const[(1)]
+var["HomeCtrl"] = const[(0)]
+var["AbsPos"]   = const[(0h)]
+var["Done"]     = var["ActPos"] < const[(10)]
+var["State"]    = var["State"] + var["Done"]
+jmp["End"]
+
+;--- Set output values ---
+{"End"}
+
+out[station(0) data(0)  mask(-1)] = var["Speed"]
+out[station(0) data(4)  mask(-1)] = var["AbsPos"]
+out[station(0) data(8)  mask(-1)] = var["Enable"]
+out[station(0) data(12) mask(-1)] = var["HomeCtrl"]

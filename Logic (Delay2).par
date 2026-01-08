@@ -1,0 +1,29 @@
+var["Reset1"]
+var["Reset2"]
+var["Done"]
+
+;State machine
+jump["Reset"]  = var["State"] # const[(0)]
+jump["Delay1"] = var["State"] # const[(1)]
+jump["Delay2"] = var["State"] # const[(2)]
+
+{"Reset"}
+
+var["Reset1"] = const[(1)]
+var["Reset2"] = const[(1)]
+var["State"]  = const[(1)]
+jmp["End"]
+
+{"Delay1"}
+
+var["Done"] = function["Delay" ref("Reset1") valDelay(1000)]
+var["State"] = var["State"] + var["Done"]
+jmp["End"]
+
+{"Delay2"}
+
+var["Done"] = function["Delay" ref("Reset2") valDelay(2000)]
+var["State"] = var["State"] + var["Done"]
+jmp["End"]
+
+{"End"}

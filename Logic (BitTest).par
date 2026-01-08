@@ -1,0 +1,52 @@
+var["Reset1"]
+var["Reset2"]
+var["Done"]
+
+var["Test"] = const[(1)]
+var["Test"] = const[(2)]
+var["Test"] = const[(3)]
+var["Test"] = const[(4)]
+var["Test"] = const[(5)]
+
+var["SensorA"] = in[station(2) data(0) mask(1h)] ? const[(1)]
+var["SensorB"] = in[station(2) data(0) mask(2h)] ? const[(1)]
+var["SensorC"] = in[station(2) data(0) mask(4h)] ? const[(1)]
+
+;State machine
+jump["Reset"]   = var["State"] # const[(0)]
+jump["Delay1"]  = var["State"] # const[(1)]
+jump["Delay2"]  = var["State"] # const[(2)]
+jump["Restart"] = var["State"] # const[(3)]
+jump["End"]
+
+{"Reset"}
+
+var["Reset1"] = const[(1)]
+var["Reset2"] = const[(1)]
+var["State"]  = const[(1)]
+jmp["End"]
+
+{"Delay1"}
+
+var["Done"] = function["Delay" ref("Reset1") valDelay(500)]
+var["SignalA"] = var["Done"]
+var["State"] = var["State"] + var["Done"]
+jmp["End"]
+
+{"Delay2"}
+
+var["Done"] = function["Delay" ref("Reset2") valDelay(500)]
+var["SignalB"] = var["Done"]
+var["State"] = var["State"] + var["Done"]
+jmp["End"]
+
+{"Restart"}
+var["Done"]  = const[(1)]
+var["State"] = const[(0)]
+jmp["End"]
+
+{"End"}
+
+out[station(1) data(0) mask(1h)] = var["SignalA"] ? const[(1h)]
+out[station(1) data(0) mask(2h)] = var["SignalB"] ? const[(2h)]
+out[station(1) data(0) mask(4h)] = var["SignalC"] ? const[(4h)]

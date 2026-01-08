@@ -1,0 +1,184 @@
+;--- Global Elements ---
+var["mcDSA_ActSpeed"] = in[station(0) data(0)  mask(-1)]
+var["mcDSA_ActPos"]   = in[station(0) data(4)  mask(-1)]
+var["mcDSA_Status"]   = in[station(0) data(8)  mask(-1)]
+var["mcDSA_HomeStat"] = in[station(0) data(12) mask(-1)]
+var["LaserStat"]      = in[station(1) data(0) mask(FFFFh)]
+var["LaserDist"]      = in[station(1) data(2) mask(FFFFh)]
+var["Switch"]         = in[station(2) data(0) mask(80h)] # const[(0)]
+var["Button"]
+
+var["mcDSA_SetSpeed"]
+var["mcDSA_SetPos"]  
+var["mcDSA_Release"]
+var["mcDSA_Homing"]
+var["Leds"]
+var["Led_InitPos"]   = function["BitTst", ref("Leds") valBit(0) valSet(1) valNotSet(0)]
+var["Led_PreOpPos"]  = function["BitTst", ref("Leds") valBit(1) valSet(1) valNotSet(0)]
+var["Led_PdoMapPos"] = function["BitTst", ref("Leds") valBit(2) valSet(1) valNotSet(0)]
+var["Led_SafeOpPos"] = function["BitTst", ref("Leds") valBit(4) valSet(1) valNotSet(0)]
+var["Led_OpPos"]     = function["BitTst", ref("Leds") valBit(5) valSet(1) valNotSet(0)]
+
+var["mcDSA_InitPos"]   = const[(8065h)]
+var["mcDSA_PreOpPos"]  = const[(8065h)] - const[(200h)]
+var["mcDSA_PdoMapPos"] = const[(8065h)] - const[(300h)]
+var["mcDSA_SafeOpPos"] = const[(8065h)] - const[(400h)]
+var["mcDSA_OpPos"]     = const[(8065h)] - const[(600h)]
+
+var["LaserRange"] = const[(30000)]
+var["Factor"]     = var["LaserRange"] / const[(600h)]
+var["Offset"]     = var["LaserDist"]  / var["Factor"]
+
+;--- State elements ---
+var["Done"]
+var["Reset"] = var["Done"]
+var["State"]
+
+;*****************************************************************************
+;--- State machine ---
+var["State"] = function["Compare", ref("Switch")    valComp(1) valState(1)  ref("State")]
+var["State"] = function["Compare", ref("Button")    valComp(1) valState(1)  ref("State")]
+var["State"] = function["Compare", ref("LaserDist") valComp(0) valState(10) ref("State")]
+
+{"StateMachine"}
+jump["Init"]        = var["State"] # const[(0)]
+jump["Homing"]      = var["State"] # const[(1)]
+jump["Pos_INIT"]    = var["State"] # const[(2)]
+jump["Pos_PREOP"]   = var["State"] # const[(3)]
+jump["Pos_SAFEOP"]  = var["State"] # const[(4)]
+jump["Pos_OP"]      = var["State"] # const[(5)]
+jump["CycleFinish"] = var["State"] # const[(6)]
+jump["GameInit"]    = var["State"] # const[(10)]
+jump["GameStart"]   = var["State"] # const[(11)]
+jump["GameWon"]     = var["State"] # const[(20)]
+jump["GameOver"]    = var["State"] # const[(40)]
+jump["End"]
+
+;*****************************************************************************
+{"Init"}
+var["Leds"]           = const[(0)]
+var["mcDSA_SetSpeed"] = const[(0)]
+var["mcDSA_SetPos"]   = const[(0)]
+var["mcDSA_Release"]  = const[(0)]
+var["mcDSA_Homing"]   = const[(0)]
+var["State"] = const[(1)]
+jmp["End"]
+
+;--- Homing ---
+{"Homing"}
+var["Leds"]           = const[(37h)]
+var["mcDSA_SetSpeed"] = const[(100)]
+var["mcDSA_SetPos"]   = const[(0)]
+var["mcDSA_Release"]  = const[(1)]
+var["mcDSA_Homing"]   = const[(1)]
+jmp["Delay"] = var["mcDSA_HomeStat"] # const[(50h)]
+jmp["End"]
+
+;--- Pos_INIT ---
+{"Pos_INIT"}
+var["Leds"]           = const[(1h)]
+var["mcDSA_SetSpeed"] = const[(1000)]
+var["mcDSA_SetPos"]   = var["mcDSA_InitPos"]
+var["mcDSA_Release"]  = const[(1)]
+var["mcDSA_Homing"]   = const[(0)]
+jmp["Delay"] = function["Threshold" ref("mcDSA_ActPos") ref("mcDSA_SetPos") valDeviation(10) valResultUp(0) valResultDown(0) valResultHold(1)]
+jmp["End"]
+
+;--- Pos_PREOP ---
+{"Pos_PREOP"}
+var["Leds"]           = const[(3h)]
+var["mcDSA_SetSpeed"] = const[(1000)]
+var["mcDSA_SetPos"]   = var["mcDSA_PreOpPos"]
+var["mcDSA_Release"]  = const[(1)]
+var["mcDSA_Homing"]   = const[(0)]
+jmp["Delay"] = function["Threshold" ref("mcDSA_ActPos") ref("mcDSA_SetPos") valDeviation(10) valResultUp(0) valResultDown(0) valResultHold(1)]
+jmp["End"]
+
+;--- Pos_SAFEOP ---
+{"Pos_SAFEOP"}
+var["Leds"]           = const[(13h)]
+var["mcDSA_SetSpeed"] = const[(1000)]
+var["mcDSA_SetPos"]   = var["mcDSA_SafeOpPos"]
+var["mcDSA_Release"]  = const[(1)]
+var["mcDSA_Homing"]   = const[(0)]
+jmp["Delay"] = function["Threshold" ref("mcDSA_ActPos") ref("mcDSA_SetPos") valDeviation(10) valResultUp(0) valResultDown(0) valResultHold(1)]
+jmp["End"]
+
+;--- Pos_OP ---
+{"Pos_OP"}
+var["Leds"]           = const[(33h)]
+var["mcDSA_SetSpeed"] = const[(1000)]
+var["mcDSA_SetPos"]   = var["mcDSA_OpPos"]
+var["mcDSA_Release"]  = const[(1)]
+var["mcDSA_Homing"]   = const[(0)]
+jmp["Delay"] = function["Threshold" ref("mcDSA_ActPos") ref("mcDSA_SetPos") valDeviation(10) valResultUp(0) valResultDown(0) valResultHold(1)]
+jmp["End"]
+
+;--- CycleFinish ---
+{"CycleFinish"}
+var["State"] = const[(2)]
+jmp["End"]
+
+;*****************************************************************************
+;--- GameInit ---
+{"GameInit"}
+var["Leds"]           = const[(1h)]
+var["mcDSA_SetSpeed"] = const[(1000)]
+var["mcDSA_SetPos"]   = var["mcDSA_InitPos"]
+var["mcDSA_Release"]  = const[(1)]
+var["mcDSA_Homing"]   = const[(0)]
+jmp["Delay"]
+jmp["End"]
+
+;--- GameStart ---
+{"GameStart"}
+var["mcDSA_SetSpeed"] = const[(100)]
+var["mcDSA_SetPos"]   = var["mcDSA_InitPos"] - var["Offset"]
+var["mcDSA_Release"]  = const[(1)]
+var["mcDSA_Homing"]   = const[(0)]
+var["Leds"]           = function["Threshold" ref("mcDSA_ActPos") ref("mcDSA_InitPos")   valDeviation(1h) refUp[("Leds") valResultDown(1h)  valResultHold(1h)]
+var["Leds"]           = function["Threshold" ref("mcDSA_ActPos") ref("mcDSA_PreOpPos")  valDeviation(1h) refUp[("Leds") valResultDown(3h)  valResultHold(3h)]
+var["Leds"]           = function["Threshold" ref("mcDSA_ActPos") ref("mcDSA_PdoMapPos") valDeviation(1h) refUp[("Leds") valResultDown(7h)  valResultHold(7h)]
+var["Leds"]           = function["Threshold" ref("mcDSA_ActPos") ref("mcDSA_SafeOpPos") valDeviation(1h) refUp[("Leds") valResultDown(17h) valResultHold(17h)]
+var["Leds"]           = function["Threshold" ref("mcDSA_ActPos") ref("mcDSA_OpPos")     valDeviation(1h) refUp[("Leds") valResultDown(37h) valResultHold(37h)]
+jmp["GameOver"] = var["LaserDist"] # const[(7FFFh)]
+jmp["GameWon"]  = var["LaserDist"] > var["LaserRange"]
+jmp["End"]
+
+;--- GameWon ---
+{"GameWon"}
+var["State"] = const[(20)]
+var["mcDSA_SetSpeed"] = function["Timer" valDelay(500) valSignal(500) valOnce(0) valResultLow(0) valResultHigh(1000) valResultEnd(100) valTrigger(1)]
+var["mcDSA_SetPos"]   = const[(80000000h)]
+var["mcDSA_Release"]  = const[(1)]
+var["mcDSA_Homing"]   = const[(0)]
+var["Leds"]           = function["Timer" valDelay(200) valSignal(200) valOnce(0) valResultLow(0) valResultHigh(37h) valResultEnd(37h) valTrigger(1)]
+jmp["End"]
+
+;--- GameOver ---
+{"GameOver"}
+var["State"] = const[(40)]
+var["Leds"]  = function["Timer" valDelay(1000) valSignal(1000) valOnce(0) valResultLow(0) valResultHigh(4h) valResultEnd(4h) valTrigger(1)]
+var["mcDSA_SetSpeed"] = const[(10)]
+var["mcDSA_SetPos"]   = var["mcDSA_InitPos"]
+var["mcDSA_Release"]  = const[(1)]
+var["mcDSA_Homing"]   = const[(0)]
+jmp["End"]
+
+;*****************************************************************************
+;--- Delay (msec) ---
+{"Delay"}
+
+var["Done"]  = function["Delay" ref("Reset") valDelay(1000)]
+var["State"] = var["State"] + var["Done"]
+jmp["End"]
+
+;--- Set output values ---
+{"End"}
+
+out[station(0) data(0)  mask(-1)] = var["mcDSA_SetSpeed"]
+out[station(0) data(4)  mask(-1)] = var["mcDSA_SetPos"]  
+out[station(0) data(8)  mask(-1)] = var["mcDSA_Release"]
+out[station(0) data(12) mask(-1)] = var["mcDSA_Homing"]
+
+out[station(2) data(0)  mask(7Fh)] = var["Leds"]

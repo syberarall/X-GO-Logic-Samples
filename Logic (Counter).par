@@ -1,0 +1,6 @@
+var["Station2"] = in[station(0.0) data(9) mask(FFh)]
+var["Station1"] = in[station(1.0) data(9) mask(FFh)]
+var["Counter1"] = function["Counter" valInterval(1000) valRepeat(-1) valTrigger(1) pos(0,0) pos(15,15)]
+
+out[station(0.0) data(0) mask(FFh)] = var["Counter1" mask(FFh)]
+out[station(1.0) data(0) mask(FFh)] = var["Counter1" mask(FFh)]

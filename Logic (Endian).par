@@ -1,0 +1,7 @@
+var["Value"]  = const[(11223344h)]
+var["Result"] = function["ChangeEndian" ref("Value") valSize(2)]
+var["Value1"] = function["ShiftRight" ref("Value") valShift(8)]
+var["Value2"] = function["ShiftLeft"  ref("Value") valShift(8)]
+
+
+{"End"}

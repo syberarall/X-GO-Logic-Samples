@@ -1,0 +1,213 @@
+;--- Global Elements ---
+var["Station1"]  = in[station(1) data(0) mask(FFh)]
+var["Station2"]  = in[station(2) data(0) mask(FFh)]
+var["Station8"]  = in[station(8) data(0) mask(FFh)]
+var["Station9"]  = in[station(9) data(0) mask(FFh)]
+
+;--- Lift elements ---
+var["LiftDist"] = in[station(3) data(5) mask(FFh)]  ;0x09 (top limit) 0x1c (bottom limit)
+var["LiftProp"]
+var["LiftValve"]
+var["LiftPressure"] = in[station(4) data(2) mask(FFh)]
+
+;--- Encoder elements ---
+var["SignalA"]     = in[station(8) data(0) mask(FFh)] & const[(10h)]
+var["SignalB"]     = in[station(8) data(0) mask(FFh)] & const[(20h)]
+var["SignalReset"] = in[station(8) data(0) mask(FFh)] & const[(80h)]
+var["EncoderCnt"]
+var["TurnValveA"] = const[(20h)]
+var["TurnValveB"] = const[(10h)]
+
+;--- Nick elements ---
+var["NickDist"] = in[station(10) data(2) mask(FFh)] ;0x36 (54 top limit) 0x4f (79 bottom limit)
+var["NickProp"]
+var["NickValve"]
+var["NickPressure"]  = in[station(10) data(5) mask(FFh)]
+
+;--- Roll elements ---
+var["RollValveA"]
+var["RollValveB"]
+
+;--- State elements ---
+var["Done"]
+var["Reset"] = var["Done"]
+var["State"]
+
+;--- State machine ---
+jump["Init"]         = var["State"] # const[(0)]
+jump["MotionUp1"]    = var["State"] # const[(1)]
+jump["MotionUp2"]    = var["State"] # const[(2)]
+jump["Delay"]        = var["State"] # const[(3)]
+jump["EncoderReset"] = var["State"] # const[(4)]
+jump["Encoder1"]     = var["State"] # const[(5)]
+jump["Delay"]        = var["State"] # const[(6)]
+jump["Encoder2"]     = var["State"] # const[(7)]
+jump["Delay"]        = var["State"] # const[(8)]
+jump["Encoder3"]     = var["State"] # const[(9)]
+jump["Delay"]        = var["State"] # const[(10)]
+jump["Roll1"]        = var["State"] # const[(11)]
+jump["Roll2"]        = var["State"] # const[(12)]
+jump["Roll3"]        = var["State"] # const[(13)]
+jump["Delay"]        = var["State"] # const[(14)]
+jump["NickDown"]     = var["State"] # const[(15)]
+jump["Delay"]        = var["State"] # const[(16)]
+jump["MotionDown1"]  = var["State"] # const[(17)]
+jump["MotionDown2"]  = var["State"] # const[(18)]
+jump["MotionDown3"]  = var["State"] # const[(19)]
+jump["MotionDown4"]  = var["State"] # const[(20)]
+jump["Delay"]        = var["State"] # const[(21)]
+jump["NickUp"]       = var["State"] # const[(22)]
+jump["Delay"]        = var["State"] # const[(23)]
+
+{"Init"}
+
+var["LiftProp"]  = const[(4000)]
+var["State"]     = const[(1)]
+jmp["End"]
+
+;--- Progressive motion up ---
+{"MotionUp1"}
+
+var["LiftValve"] = const[(20h)]
+var["Done"]      = function["PneumaticMotion" ref("Reset") valMode(1) ref("LiftDist") pos1(20,4000) pos2(15,4000) pos3(10,2800) ref("LiftProp")]
+var["State"]     = var["State"] + var["Done"]
+jmp["End"]
+
+;--- Brake with some delay ---
+{"MotionUp2"}
+
+var["Done"]      = function["Delay" ref("Reset") valDelay(1000)]
+var["LiftValve"] = var["Done"] : const[(20h)]
+var["State"]     = var["State"] + var["Done"]
+jmp["End"]
+
+;--- Release pressure ---
+{"MotionDown1"}
+
+var["LiftProp"]  = const[(0)]
+var["LiftValve"] = const[(1h)]
+var["Done"]      = function["Delay" ref("Reset") valDelay(1000)]
+var["State"]     = var["State"] + var["Done"]
+jmp["End"]
+
+;--- Full pressure down ---
+{"MotionDown2"}
+
+var["LiftProp"]  = const[(32000)]
+var["LiftValve"] = const[(11h)]
+var["Done"]      = function["Delay" ref("Reset") valDelay(700)]
+var["State"]     = var["State"] + var["Done"]
+jmp["End"]
+
+;--- Catch fall with reverse pressure ---
+{"MotionDown3"}
+
+var["LiftProp"]  = const[(2000)]
+var["LiftValve"] = const[(20h)]
+var["Done"]      = var["LiftDist"] > const[(27)]
+var["State"]     = var["State"] + var["Done"]
+jmp["End"]
+
+;--- Stop motion (without brake) ---
+{"MotionDown4"}
+
+var["LiftProp"]  = const[(2800)]
+var["LiftValve"] = const[(20h)]
+var["Done"]      = function["Delay" ref("Reset") valDelay(1000)]
+var["State"]     = var["State"] + var["Done"]
+jmp["End"]
+
+;--- Initialize Encoder
+{"EncoderReset"}
+var["TurnValveA"] = const[(0)]
+var["TurnValveB"] = function["Timer" valDelay(100) valSignal(100) valOnce(0) valResultLow(0) valResultHigh(10h) valResultEnd(10h) valTrigger(1)]
+var["Done"] = var["SignalReset"] # const[(80h)]
+var["State"] = var["State"] + var["Done"]
+jump["End"]
+
+;--- 1.Encoder motion ---
+{"Encoder1"}
+
+var["Done"]  = function["EncoderMotion" ref("Reset") valHold(35) valDeviation(1) ref("SignalA") ref("SignalB") ref("TurnValveA") ref("TurnValveB") ref("EncoderCnt")]
+var["State"] = var["State"] + var["Done"]
+jump["End"]
+
+;--- 2.Encoder motion ---
+{"Encoder2"}
+
+var["Done"]  = function["EncoderMotion" ref("Reset") valHold(65) valDeviation(1) ref("SignalA") ref("SignalB") ref("TurnValveA") ref("TurnValveB") ref("EncoderCnt")]
+var["State"] = var["State"] + var["Done"]
+jump["End"]
+
+;--- 3.Encoder motion ---
+{"Encoder3"}
+
+var["Done"]  = function["EncoderMotion" ref("Reset") valHold(35) valDeviation(1) ref("SignalA") ref("SignalB") ref("TurnValveA") ref("TurnValveB") ref("EncoderCnt")]
+var["State"] = var["State"] + var["Done"]
+jump["End"]
+
+;--- Nick motion down ---
+{"NickDown"}
+
+var["NickValve"] = const[(40h)]
+var["NickProp"]  = const[(10000)]
+var["State"]     = var["State"] + const[(1)]
+jmp["End"]
+
+;--- Nick motion up ---
+{"NickUp"}
+
+var["NickValve"] = const[(0h)]
+var["NickProp"]  = const[(10000)]
+var["Done"]      = function["Delay" ref("Reset") valDelay(10000)]
+var["State"]     = var["State"] + var["Done"]
+jmp["End"]
+
+;--- 1.Roll motion ---
+{"Roll1"}
+
+var["RollValveA"] = const[(4h)]
+var["RollValveB"] = const[(0h)]
+var["Done"]       = function["Delay" ref("Reset") valDelay(500)]
+var["State"]      = var["State"] + var["Done"]
+jmp["End"]
+
+;--- 2.Roll motion ---
+{"Roll2"}
+
+var["RollValveA"] = const[(4h)]
+var["RollValveB"] = const[(8h)]
+var["Done"]       = function["Delay" ref("Reset") valDelay(500)]
+var["State"]      = var["State"] + var["Done"]
+jmp["End"]
+
+;--- 3.Roll motion ---
+{"Roll3"}
+
+var["RollValveA"] = const[(0h)]
+var["RollValveB"] = const[(0h)]
+var["Done"]       = function["Delay" ref("Reset") valDelay(500)]
+var["State"]      = var["State"] + var["Done"]
+jmp["End"]
+
+;--- Delay (msec) ---
+{"Delay"}
+
+var["Done"]  = function["Delay" ref("Reset") valDelay(1000)]
+var["State"] = var["State"] + var["Done"]
+jmp["End"]
+
+;--- Set output values ---
+{"End"}
+
+out[station(2)  data(0) mask(FFh)]   = var["LiftValve"]
+out[station(5)  data(2) mask(FFFFh)] = var["LiftProp"]
+out[station(11) data(2) mask(FFFFh)] = var["NickProp"]
+
+var["Byte"] = const[(0)]
+var["Byte"] = var["Byte"] | var["RollValveA"]   ;Bit2
+var["Byte"] = var["Byte"] | var["RollValveB"]   ;Bit3
+var["Byte"] = var["Byte"] | var["TurnValveA"]   ;Bit4
+var["Byte"] = var["Byte"] | var["TurnValveB"]   ;Bit5
+var["Byte"] = var["Byte"] | var["NickValve"]    ;Bit6
+out[station(9) data(0) mask(FFh)] = var["Byte"]

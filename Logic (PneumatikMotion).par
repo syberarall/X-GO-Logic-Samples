@@ -1,0 +1,48 @@
+var["LiftDist"] = in[station(3) data(5) mask(FFh)]  ;0x09 (top limit) 0x1c (bottom limit)
+var["LiftProp"]
+var["LiftValve"]
+var["Done"]
+var["Reset"] = var["Done"]
+var["State"]
+
+;State machine
+jump["Init"]       = var["State"] # const[(0)]
+jump["MotionUp"]   = var["State"] # const[(1)]
+jump["Delay1"]     = var["State"] # const[(2)]
+jump["MotionDown"] = var["State"] # const[(3)]
+jump["Delay2"]     = var["State"] # const[(4)]
+
+{"Init"}
+
+var["LiftProp"] = const[(5000)]
+var["State"]    = const[(1)]
+jmp["End"]
+
+{"MotionUp"}
+
+var["LiftValve"] = const[(20h)]
+var["Done"]  = function["PneumaticMotion" ref("Reset") valMode(1) ref("LiftDist") pos1(20,5500) pos2(15,4000) pos3(10,5000) ref("LiftProp")]
+var["State"] = var["State"] + var["Done"]
+jmp["End"]
+
+{"Delay1"}
+var["Done"]  = function["Delay" ref("Reset") valDelay(3000)]
+var["State"] = var["State"] + var["Done"]
+jmp["End"]
+
+{"MotionDown"}
+
+var["LiftValve"] = const[(11h)]
+var["Done"]  = function["PneumaticMotion" ref("Reset") valMode(1) ref("LiftDist") pos1(15,32000) pos2(20,32000) pos3(27,5000) ref("LiftProp")]
+var["State"] = var["State"] + var["Done"]
+jmp["End"]
+
+{"Delay2"}
+var["Done"]  = function["Delay" ref("Reset") valDelay(3000)]
+var["State"] = var["State"] + var["Done"]
+jmp["End"]
+
+{"End"}
+
+out[station(5) data(2) mask(FFFFh)] = var["LiftProp"]
+out[station(2) data(0) mask(FFh)]   = var["LiftValve"]

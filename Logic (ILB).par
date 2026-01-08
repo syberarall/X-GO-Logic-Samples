@@ -1,0 +1,43 @@
+var["DigIn1"] = in[ station(0.1.0) data(0) mask(FFFFh)]     ;Digital Input
+var["DigIn2"] = in[ station(0.2.0) data(0) mask(FFFFh)]     ;Digital Input
+
+variable["Trigger"]    = con[(1)]
+variable["ResultHigh"] = con[(4)]
+variable["ResultLow"]  = con[(5)]
+variable["ResultEnd"]  = con[(8)]
+
+var["DigOut1"] = function["Timer" valDelay(1000) valSignal(1000) ref("Once") ref("ResultLow") ref("ResultHigh") ref("ResultEnd") ref("Trigger")]
+out[station(0.1.0) data(0) mask(FFFFh)] = var["DigOut1"]
+
+
+;var["Test1" mask (FFFFh)] = in[ station(0.1.0) data(0) mask(-1)]   ;Test in
+;var["Test1" mask (FFFFh)] = const[(9000h)]
+
+    {"Label1"}
+
+;var["BufferWait"]
+;var["BufferReset"]
+
+    {"Label2"}
+
+;buffer["MyBuffer" wait("BufferWait") reset("BufferReset") size(1000h)]
+
+;jump["MyLabel"] = var["Test1"] < const[(8000h)]
+
+{"Label1"}
+;out[s(0.2.0) d(0) m(FFFFh)] = const[(1122h)]
+;jump["Label3"]
+
+{"MyLabel"}
+;out[s(0.2.0) d(0) m(FFFFh)] = var["Test1"]
+
+{"Label3"}
+
+
+;variable["Result3"] = function["Counter" valInterval(1000) valRepeat(3) ref("Trigger") pos(0, -10) pos(10,10) pos(20,0)]
+
+
+;v["x"] = const[(2)]
+;v["x"] = v["x"] + v["x"]
+
+;jump["Label2"] = const[(1)] - const[(3)]

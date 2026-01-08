@@ -1,0 +1,29 @@
+
+var["Reset"]
+var["Done"]
+var["Count"]
+var["DelayMsec"] = const[(5000)]
+
+;State machine
+jump["Reset"]  = var["State"] # const[(0)]
+jump["Delay"]  = var["State"] # const[(1)]
+jump["Repeat"] = var["State"] # const[(2)]
+
+{"Reset"}
+
+var["Reset"] = const[(1)]
+var["State"] = const[(1)]
+jmp["End"]
+
+{"Delay"}
+
+var["Done"] = function["Delay" ref("Reset") ref("DelayMsec")]
+var["State"] = var["State"] + var["Done"]
+var["Count"] = var["Count"] + var["Done"]
+jmp["End"]
+
+{"Repeat"}
+var["State"] = const[(0)]
+jmp["End"]
+
+{"End"}

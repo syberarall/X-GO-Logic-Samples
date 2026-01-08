@@ -1,0 +1,66 @@
+var["SignalA"]     = in[station(8) data(0) mask(FFh)] & const[(10h)]
+var["SignalB"]     = in[station(8) data(0) mask(FFh)] & const[(20h)]
+var["SignalReset"] = in[station(8) data(0) mask(FFh)] & const[(80h)]
+var["EncoderCnt"]
+var["TurnValveA"] = const[(20h)]
+var["TurnValveB"] = const[(10h)]
+var["Done"]
+var["Reset"] = var["Done"]
+var["State"]
+
+;State machine
+jump["Reset"]        = var["State"] # const[(0)]
+jump["EncoderReset"] = var["State"] # const[(1)]
+jump["Encoder1"]     = var["State"] # const[(2)]
+jump["Delay"]        = var["State"] # const[(3)]
+jump["Encoder2"]     = var["State"] # const[(4)]
+jump["Delay"]        = var["State"] # const[(5)]
+jump["Encoder3"]     = var["State"] # const[(6)]
+jump["Delay"]        = var["State"] # const[(7)]
+
+{"Reset"}
+
+var["EncoderCnt"] = const[(0)]
+var["Reset"]      = const[(1)]
+var["State"]      = const[(1)]
+jump["End"]
+
+{"EncoderReset"}
+var["TurnValveA"] = const[(0)]
+var["TurnValveB"] = function["Timer" valDelay(100) valSignal(100) valOnce(0) valResultLow(0) valResultHigh(10h) valResultEnd(10h) valTrigger(1)]
+var["Done"] = var["SignalReset"] # const[(80h)]
+var["State"] = var["State"] + var["Done"]
+jump["End"]
+
+{"Encoder1"}
+
+var["Done"]  = function["EncoderMotion" ref("Reset") valHold(35) valDeviation(1) ref("SignalA") ref("SignalB") ref("TurnValveA") ref("TurnValveB") ref("EncoderCnt")]
+var["State"] = var["State"] + var["Done"]
+jump["End"]
+
+{"Encoder2"}
+
+var["Done"]  = function["EncoderMotion" ref("Reset") valHold(65) valDeviation(1) ref("SignalA") ref("SignalB") ref("TurnValveA") ref("TurnValveB") ref("EncoderCnt")]
+var["State"] = var["State"] + var["Done"]
+jump["End"]
+
+{"Encoder3"}
+
+var["Done"]  = function["EncoderMotion" ref("Reset") valHold(5) valDeviation(1) ref("SignalA") ref("SignalB") ref("TurnValveA") ref("TurnValveB") ref("EncoderCnt")]
+var["State"] = var["State"] + var["Done"]
+jump["End"]
+
+{"Delay"}
+
+var["Done"]  = function["Delay" ref("Reset") valDelay(3000)]
+var["State"] = var["State"] + var["Done"]
+jmp["End"]
+
+
+{"End"}
+
+var["Byte"] = const[(0)]
+var["Byte"] = var["Byte"] | var["TurnValveA"]
+var["Byte"] = var["Byte"] | var["TurnValveB"]
+
+out[station(9) data(0) mask(FFh)] = var["Byte"]
